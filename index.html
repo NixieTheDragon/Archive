@@ -1,0 +1,2381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Halden Research Archive</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body {
+  margin: 0;
+  background: #0a0d0f;
+  color: #c9d6d2;
+  font-family: "Courier New", monospace;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+}
+.container { width: min(900px, calc(100vw - 40px)); background: #111719; border: 1px solid #2c3a3f; padding: 30px; }
+h1 { color: #8fb6a3; letter-spacing: 3px; }
+h2 { color: #8fb6a3; border-bottom: 1px solid #2c3a3f; }
+.subtitle { color: #6f8380; margin-bottom: 20px; }
+input { width: 100%; box-sizing: border-box; padding: 10px; background: #050606; border: 1px solid #3b4a4f; color: white; }
+button { margin-top: 10px; padding: 10px; background: #162024; border: 1px solid #3b4a4f; color: white; cursor: pointer; }
+.hidden { display: none; }
+.folder, .file { padding: 10px; margin-top: 10px; border: 1px solid #2c3a3f; cursor: pointer; }
+.folder:hover, .file:hover { border-color: #8fb6a3; color: #8fb6a3; }
+.folder::before { content: "[DIR] "; color: #8fb6a3; }
+.file::before { content: "[FILE] "; color: #6f8380; }
+.green { color: #8fb6a3; }
+.red { color: #9e3f3f; }
+.log { background: #070909; padding: 15px; margin-top: 15px; white-space: pre-wrap; }
+.path { color: #6f8380; margin-bottom: 10px; }
+.log h3 { color: #8fb6a3; margin-top: 15px; margin-bottom: 5px; border-bottom: 1px solid #2c3a3f; padding-bottom: 3px; }
+.log p { margin: 6px 0; line-height: 1.5; }
+.log em { color: #a8c9bb; }
+.redacted { background: #6e6e6e; color: #6e6e6e; padding: 2px 6px; border-radius: 2px; user-select: none; -webkit-user-select: none; -moz-user-select: none; }
+.corrupt { color: #9e3f3f; letter-spacing: 3px; }
+.text-small { font-size: 12px; }
+.text-normal { font-size: 16px; }
+.text-large { font-size: 24px; }
+.text-xl { font-size: 36px; }
+.section-title { font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; }
+
+/* NEWSPAPER SCAN / CLIPPING STYLE */
+#fileViewer.newspaper-mode #file-title {
+  display: none;
+}
+#fileViewer.newspaper-mode > button {
+  margin-bottom: 14px;
+}
+#fileViewer.newspaper-mode #file-content {
+  background: radial-gradient(circle at center, rgba(255,255,255,0.05), transparent 58%);
+  padding: 18px 4px 6px;
+}
+.newspaper-wrapper {
+  position: relative;
+  max-width: 820px;
+  margin: 8px auto 18px;
+  padding: 26px 28px 22px;
+  color: #28231d;
+  background:
+    radial-gradient(circle at 14% 18%, rgba(97, 70, 36, 0.18), transparent 28%),
+    radial-gradient(circle at 83% 72%, rgba(90, 61, 29, 0.14), transparent 30%),
+    repeating-linear-gradient(0deg, rgba(0,0,0,0.026) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.08) 0 1px, transparent 1px 7px),
+    linear-gradient(180deg, rgba(255,255,255,0.32), rgba(0,0,0,0.065)),
+    #d9c9a6;
+  border: 1px solid rgba(50, 38, 24, 0.84);
+  font-family: Georgia, "Times New Roman", serif;
+  white-space: normal;
+  box-shadow:
+    0 24px 45px rgba(0,0,0,0.46),
+    inset 0 0 34px rgba(72, 50, 25, 0.26);
+  filter: contrast(0.92) brightness(0.96) saturate(0.68);
+  transform: rotate(-1.1deg);
+  overflow: hidden;
+  clip-path: polygon(
+    0.5% 2.5%, 4% 0.7%, 9% 1.6%, 15% 0.4%, 22% 1.8%, 31% 0.8%,
+    40% 2.1%, 49% 0.9%, 57% 1.8%, 65% 0.6%, 73% 1.9%, 82% 0.8%,
+    91% 1.7%, 99% 0.5%, 98.4% 9%, 99.5% 17%, 98.3% 26%, 99.7% 36%,
+    98.6% 47%, 99.4% 58%, 98.1% 69%, 99.3% 81%, 97.9% 92%, 99.1% 99%,
+    91% 97.8%, 83% 99.1%, 74% 98%, 64% 99.3%, 55% 97.7%, 44% 99%,
+    35% 98.1%, 25% 99.2%, 16% 97.8%, 7% 99.4%, 0.4% 98%, 1.6% 88%,
+    0.5% 77%, 1.8% 66%, 0.6% 55%, 1.7% 44%, 0.4% 33%, 1.5% 22%, 0.3% 12%
+  );
+}
+.newspaper-wrapper::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(to bottom, rgba(0,0,0,0.035), rgba(0,0,0,0.035) 1px, transparent 1px, transparent 4px),
+    radial-gradient(circle at 42% 31%, rgba(0,0,0,0.07), transparent 18%),
+    radial-gradient(circle at 74% 12%, rgba(255,255,255,0.11), transparent 12%);
+  opacity: 0.34;
+  mix-blend-mode: multiply;
+  z-index: 2;
+}
+.newspaper-wrapper::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 72px rgba(74, 47, 18, 0.30),
+    inset 0 0 8px rgba(0,0,0,0.22);
+  z-index: 3;
+}
+.newspaper-header,
+.newspaper-body {
+  position: relative;
+  z-index: 4;
+  background: transparent;
+}
+.newspaper-header {
+  color: #231f19;
+  padding: 0 0 14px;
+  text-align: center;
+  border: none;
+  margin: 0;
+}
+.newspaper-title {
+  font-size: clamp(34px, 6vw, 50px);
+  line-height: 0.95;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+  margin: 0;
+  color: #1d1914;
+  text-shadow: 0.35px 0.35px rgba(0,0,0,0.18);
+}
+.newspaper-subtitle {
+  font-size: 13px;
+  letter-spacing: 1.1px;
+  margin-top: 7px;
+  text-transform: uppercase;
+}
+.newspaper-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  border-top: 1px solid rgba(27,27,27,0.75);
+  border-bottom: 1px solid rgba(27,27,27,0.75);
+  padding: 6px 0;
+  margin-top: 10px;
+  font-size: 12px;
+}
+.newspaper-headline {
+  font-size: clamp(25px, 4.4vw, 36px);
+  line-height: 1.08;
+  margin: 18px 0 8px;
+  text-transform: uppercase;
+  color: #211d17;
+  border-bottom: none;
+  text-shadow: 0.35px 0.35px rgba(0,0,0,0.14);
+}
+.newspaper-byline {
+  font-size: 13px;
+  font-style: italic;
+  margin-bottom: 0;
+}
+.newspaper-body {
+  color: #28231d;
+  font-size: 12.5px;
+  line-height: 1.52;
+  column-count: 2;
+  column-gap: 28px;
+  padding: 2px 2px 0;
+  border: none;
+  margin: 0;
+  text-align: justify;
+}
+.newspaper-body p {
+  margin: 0 0 10px 0;
+  break-inside: avoid;
+}
+.newspaper-body .section-title {
+  color: #201b15;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 0.35px;
+}
+@media (max-width: 700px) {
+  .newspaper-wrapper {
+    transform: rotate(-0.4deg);
+    padding: 22px 20px 20px;
+  }
+  .newspaper-body {
+    column-count: 1;
+    font-size: 13px;
+  }
+}
+.divider-label { text-align:center; font-size:12px; color:#6f8380; margin:16px 0; position:relative; }
+.divider-label::before, .divider-label::after { content:""; position:absolute; top:50%; width:40%; height:1px; background:#2c3a3f; }
+.divider-label::before { left:0; } .divider-label::after { right:0; }
+.divider { border-top:1px solid #2c3a3f; margin:12px 0; }
+.divider-heavy { border-top:2px solid #3b4a4f; margin:18px 0; }
+.notice { background:#070909; border:1px solid #2c3a3f; padding:12px; color:#6f8380; margin-bottom:12px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>HALDEN ARCHIVE</h1>
+  <div class="subtitle">Restricted access // activity monitored</div>
+
+  <div id="login">
+    <input type="password" id="archivePassInput" placeholder="ENTER ACCESS KEY">
+    <button onclick="checkPassword()">Authenticate</button>
+    <p id="message" class="red"></p>
+  </div>
+
+  <div id="archive" class="hidden">
+    <p class="green">ACCESS GRANTED</p>
+    <p class="path" id="path">/ROOT/</p>
+
+    <div id="root" class="page">
+    <h2>ROOT</h2>
+    <div class="folder" onclick="openPage('subjects','/ROOT/')">SUBJECTS</div>
+    <div class="folder" onclick="openPage('logs','/ROOT/LOGS/')">ARCHIVE_LOGS</div>
+    <div class="folder red" onclick="openPage('redacted','/ROOT/[REDACTED]/')">[REDACTED]</div>
+  </div>
+
+  <div id="subjects" class="page hidden">
+    <button onclick="openPage('root','/ROOT/')">Back</button>
+    <h2>SUBJECTS</h2>
+    <div class="folder" onclick="openPage('auri','/ROOT/SUBJECTS/AURI/')">AURI</div>
+    <div class="file" onclick="openPasswordBox('s17')">S-17</div>
+  </div>
+
+  <div id="auri" class="page hidden">
+    <button onclick="openPage('subjects','/ROOT/SUBJECTS/')">Back</button>
+    <h2>AURI</h2>
+    <div class="folder" onclick="openPage('background','/ROOT/SUBJECTS/AURI/BACKGROUND/')">BACKGROUND</div>
+    <div class="folder" onclick="openPage('experiments','/ROOT/SUBJECTS/AURI/EXPERIMENTS/')">EXPERIMENTS</div>
+    <div class="folder" onclick="openPage('current_log','/ROOT/SUBJECTS/AURI/CURRENT_LOG/')">CURRENT_LOGS</div>
+  </div>
+
+  <div id="background" class="page hidden">
+    <button onclick="openPage('auri','/ROOT/SUBJECTS/AURI/')">Back</button>
+    <h2>BACKGROUND</h2>
+    <div class="file" onclick="openPasswordBox('newspaper')">NEWSPAPER.txt</div>
+    <div class="file" onclick="openPasswordBox('intake')">INTAKE.txt</div>
+    <div class="file" onclick="openPasswordBox('ENT')">ENT.txt</div>
+    <div class="file" onclick="openPasswordBox('psych')">PSYCH_EVAL.txt</div>
+    <div class="file" onclick="openPasswordBox('EEG')">EEG.txt</div>
+  </div>
+
+  <div id="current_log" class="page hidden">
+    <button onclick="openPage('auri','/ROOT/SUBJECTS/AURI/')">Back</button>
+    <h2>CURRENT_LOGS</h2>
+    <div class="file" onclick="openPasswordBox('current_log_file')">CURRENT_LOG.txt</div>
+    <div class="file" onclick="openPasswordBox('current_log2')">PERSONAL_NOTE.txt</div>
+  </div>
+
+  <div id="experiments" class="page hidden">
+    <button onclick="openPage('auri','/ROOT/SUBJECTS/AURI/')">Back</button>
+    <h2>EXPERIMENTS</h2>
+    <div class="file" onclick="openPasswordBox('exp1')">EXPERIMENT_01.txt</div>
+    <div class="file" onclick="openPasswordBox('exp2')">EXPERIMENT_02.txt</div>
+    <div class="file" onclick="openPasswordBox('exp3')">EXPERIMENT_03.txt</div>
+    <div class="file" onclick="openPasswordBox('exp4')">EXPERIMENT_04.txt</div>
+    <div class="file" onclick="openPasswordBox('exp5')">EXPERIMENT_05.txt</div>
+  </div>
+
+  <div id="logs" class="page hidden">
+    <button onclick="openPage('root','/ROOT/')">Back</button>
+    <h2>LOGS</h2>
+    <div class="file" onclick="openPasswordBox('hawthorne')">1996_HAWTHORNE.txt</div>
+  </div>
+
+  <div id="redacted" class="page hidden">
+    <button onclick="openPage('root','/ROOT/')">Back</button>
+    <h2>[REDACTED]</h2>
+    <div class="file" onclick="openPasswordBox('deep')">THE_ROOM_WAS_NOT_EMPTY.txt</div>
+  </div>
+
+  
+
+  <!-- =========================================================
+       FILE PAGE: CURRENT_LOG.txt
+       ID: current_log_file
+       PATH: /ROOT/SUBJECTS/AURI/CURRENT_LOG/CURRENT_LOG.txt
+       Edit the content inside this section.
+       ========================================================= -->
+  <div id="current_log_file" class="page hidden">
+    <button onclick="openPage('current_log', parentPath('current_log'))">Back</button>
+    <h2>CURRENT_LOG.txt</h2>
+    <div class="log">
+<div class="log">
+ ARCHIVAL ENTRY
+PROPOSED EXPERIMENTAL EXPANSION
+
+Author: J. Halden
+Subject: AURI
+Date: January 2026
+Subject Age: 33 years
+
+--------------------------------------------------
+
+EXPERIMENT DESIGNATION
+
+Experiment 80
+Uncontrolled Environmental Exposure – External Field Study
+
+Status: Pending Implementation  
+Projected Initiation: April 2026
+
+--------------------------------------------------
+
+OBJECTIVE
+
+To evaluate subject response under conditions of large-scale, uncontrolled environmental complexity.
+
+Primary objective:
+Determine whether expansion beyond a closed, controlled system produces measurable deviation in perceptual processing, behavioral response, or cognitive structure.
+
+Secondary objective:
+Assess the effects of sustained exposure to dynamic, non-repeating stimuli, including variable object density, human presence, and unpredictable interaction patterns.
+
+--------------------------------------------------
+
+RATIONALE
+
+The subject has remained in a stabilized perceptual state for an extended period with no measurable progression or regression under controlled experimental conditions.
+
+All variables tested within the current environment have produced consistent and repeatable outcomes. Behavioral patterns, perceptual response, and cognitive limitations have reached a fixed state.
+
+Previous critical incident demonstrated that structural change within the system is possible under sufficient deviation from baseline conditions. However, no subsequent methodology has reproduced such deviation.
+
+The current environment is finite, controlled, and fully characterized. It no longer permits the emergence of novel input structures or unanticipated variable interactions.
+
+Continued experimentation within this system is unlikely to produce new data.
+
+Expansion beyond the current environment is required.
+
+--------------------------------------------------
+
+HYPOTHESIS
+
+Exposure to a sufficiently complex and unbounded environment will introduce variable interactions not replicable within controlled conditions.
+
+These interactions may result in:
+
+- Alteration of perceptual prioritization  
+- Disruption or reorganization of established response patterns  
+- Emergence of new adaptive behaviors  
+- Further structural transformation of cognitive processing  
+
+Failure condition:
+No observable deviation from current baseline state.
+
+--------------------------------------------------
+
+ENVIRONMENTAL PARAMETERS
+
+The selected environment will meet the following criteria:
+
+- High population density (continuous human presence)  
+- Significant object diversity (range of material, use, and interaction history)  
+- Constant environmental variability (movement, sound, and structural change)  
+- Absence of controlled boundaries or predictable repetition  
+
+The environment must sustain continuous, non-repeating input across all observable variables.
+
+Target environment identified: Urban metropolitan region (Los Santos).
+
+--------------------------------------------------
+
+SUBJECT CONDITIONS
+
+The subject will be transitioned from controlled containment to external environment under monitored conditions.
+
+A subdermal monitoring device has been implanted at the base of the subject’s spine to allow continuous remote tracking of vital signs, including heart rate, respiration, and general physiological stress indicators.
+
+No baseline stabilization variables will be introduced during initial exposure phase.
+
+Observation will be conducted without direct intervention except where required for subject preservation.
+
+The subject will not be informed of experimental parameters.
+
+--------------------------------------------------
+
+AUXILIARY ASSETS
+
+Supplementary asset available for deployment if required:
+
+- Subject File Reference: S-17 
+
+Capabilities and application parameters are documented under separate classification. Deployment will be determined based on observed deviation during initial exposure phase.
+
+--------------------------------------------------
+
+COGNITIVE CONTROL MEASURES
+
+In order to preserve experimental integrity and prevent contamination of data through retained environmental memory, item JC-653 shall be utilized.
+
+Application timing and frequency to be determined based on subject response and data requirements.
+
+--------------------------------------------------
+
+OBSERVATION METHODS
+
+Due to scale and variability of the selected environment, observation will rely on:
+
+- Remote monitoring systems linked to implanted device  
+- Intermittent direct observation  
+- Long-term behavioral tracking  
+
+Data collection will prioritize:
+
+- Locomotion patterns and pathing behavior  
+- Verbal output frequency, structure, and coherence  
+- Interaction with environment and individuals  
+- Duration and frequency of dissociative states  
+- Evidence of perceptual prioritization or filtering  
+
+--------------------------------------------------
+
+RISK ASSESSMENT
+
+Primary risks include:
+
+- Loss of subject containment or tracking  
+- Unpredictable behavioral response in uncontrolled environment  
+- Inability to reestablish controlled conditions  
+
+Secondary risks include:
+
+- No measurable change in subject condition  
+- Reinforcement of current stabilized state  
+
+These risks are considered acceptable given the absence of progression under current methodology.
+
+--------------------------------------------------
+
+EXPECTED OUTCOME
+
+The subject will either:
+
+1. Demonstrate measurable deviation from current baseline, indicating capacity for further transformation under expanded environmental conditions  
+
+or  
+
+2. Maintain current state, confirming that the perceptual system has reached terminal stability independent of environmental scale  
+
+--------------------------------------------------
+
+ADDITIONAL NOTATION
+
+This experiment represents a transition from controlled variable manipulation to open-system exposure.
+
+The objective is no longer to isolate variables, but to introduce conditions under which variables cannot be isolated.
+
+--------------------------------------------------
+
+PERSONAL NOTE (RESTRICTED)
+
+The subject has remained unchanged for an extended duration under all applied conditions.
+
+Controlled escalation has produced no further variation.
+
+If transformation remains possible, it will not occur within a closed system.
+
+April will provide sufficient environmental complexity to determine this.
+
+--------------------------------------------------
+
+END ENTRY
+</div>
+
+    </div>
+  </div>
+
+  <!-- =========================================================
+       FILE PAGE: PERSONAL_NOTE.txt
+       ID: current_log2
+       PATH: /ROOT/SUBJECTS/AURI/CURRENT_LOG/PERSONAL_NOTE.txt
+       Edit the content inside this section.
+       ========================================================= -->
+  <div id="current_log2" class="page hidden">
+    <button onclick="openPage('current_log', parentPath('current_log'))">Back</button>
+    <h2>PERSONAL_NOTE.txt</h2>
+    <div class="log">
+<div class="log">
+ PERSONAL NOTE (RESTRICTED)
+
+The current condition has stabilized.
+
+All recent trials have produced consistent results. Environmental variation, physiological stress, and removal of baseline stabilization variables have not produced meaningful deviation. The subject remains in a continuous perceptual state with limited fluctuation in response patterns.
+
+There is no progression.
+
+There is no regression.
+
+There is only persistence.
+
+The previous incident demonstrated that the system is capable of transition under sufficient conditions. The collapse event produced a structural change in both behavioral presentation and cognitive function. That shift, while initially classified as failure, represented the only instance of measurable alteration beyond baseline parameters.
+
+It introduced variation.
+
+Current methodology does not.
+
+The subject has adapted to the present conditions. Not in a way that reduces input, but in a way that allows continued function within it. This adaptation appears to have reached a stable limit.
+
+Further application of existing variables is unlikely to produce additional change.
+
+The system is no longer responsive to escalation of intensity.
+
+It requires expansion.
+
+The environment in which the subject has been maintained is controlled, repeatable, and finite. All variables are known. All patterns are established. There is no capacity for emergent complexity within the current structure.
+
+If the subject’s perceptual model is dependent on accumulation, interaction, and pattern density, then a closed system will inevitably reach saturation without variation.
+
+This has occurred.
+
+A larger environment introduces uncontrolled variables. Increased object diversity, human presence, and unpredictable interaction patterns may produce conditions not replicable within the current facility.
+
+The subject has not been exposed to such conditions since initial acquisition.
+
+This limitation is no longer useful.
+
+A transition is required.
+
+Preparation for relocation will begin.
+
+The objective is not exposure to greater intensity, but exposure to greater complexity.
+
+If further transformation is possible, it will not occur here.
+--------------------------------------------------
+
+END ENTRY
+</div>
+
+    </div>
+  </div>
+
+  <!-- =========================================================
+       FILE PAGE: NEWSPAPER.txt
+       ID: newspaper
+       PATH: /ROOT/SUBJECTS/AURI/BACKGROUND/NEWSPAPER.txt
+       Edit the content inside this section.
+       ========================================================= -->
+  <div id="newspaper" class="page hidden">
+    <button onclick="openPage('background', parentPath('background'))">Back</button>
+    <h2>NEWSPAPER.txt</h2>
+    <div class="log">
+<div class="newspaper-wrapper">
+ <div class="newspaper-header">
+  <h1 class="newspaper-title">
+   The Hawthorne Ledger
+  </h1>
+  <div class="newspaper-subtitle">
+   Serving Hawthorne County Since 1891
+  </div>
+  <div class="newspaper-meta">
+   <span>
+    March 18, 1996
+   </span>
+   <span>
+    Hawthorne, Wisconsin
+   </span>
+   <span>
+    Vol. 104, No. 16
+   </span>
+   <span>
+    Updated March 19, 1996, 8:12 AM
+   </span>
+  </div>
+  <h2 class="newspaper-headline">
+   Couple Found Dead in Unexplained Residential Incident — Child Survives
+  </h2>
+  <div class="newspaper-byline">
+   By L. Carter, Staff Writer
+  </div>
+ </div>
+ <div class="newspaper-body">
+  <p>
+   <span class="section-title">
+    HAWTHORNE, WI —
+   </span>
+   Authorities are continuing to investigate the deaths of a local couple following what officials have described as an “unusual and isolated incident” inside their home late Tuesday evening.
+  </p>
+  <p>
+   Emergency responders were called to a residence on Alder Street shortly after 9:40 PM, after a neighbor reported hearing “something wrong” and noticing the front door standing partially open.
+  </p>
+  <p>
+   Inside, responders discovered two adults—identified as
+   <span class="redacted">
+    REDACTED NAME
+   </span>
+   —unresponsive. Both were pronounced dead at the scene.
+  </p>
+  <p>
+   A young child, believed to be their daughter, was also found inside the home. Officials say the child, estimated to be approximately four years old, did not appear to have sustained any physical injuries and was transported to St. Jude’s Medical Center 
+      for observation. She is currently listed in stable condition.
+  </p>
+  <p>
+   <span class="section-title">
+    Cause of Death Remains Undetermined —
+   </span>
+   Investigators have not yet released an official cause of death. Initial speculation pointed to a possible gas leak or environmental exposure; however, authorities later 
+      stated that no clear evidence of carbon monoxide, natural gas buildup, or structural failure has been identified.
+  </p>
+  <p>
+   “There are no immediate indicators of foul play or hazardous materials,” said Deputy Coroner
+   <span class="redacted">
+    REDACTED NAME
+   </span>
+   . “We are treating this as an isolated event while we continue to evaluate all possible causes.” Officials emphasized that there is no known 
+      threat to the public at this time.
+  </p>
+  <p>
+   <span class="section-title">
+    Responders Describe “Unusual” Scene —
+   </span>
+   While law enforcement has declined to elaborate on specific details, multiple sources close to the investigation described the interior of the home as “unsettling.”
+  </p>
+  <p>
+   One responder, speaking on condition of anonymity, said that “nothing looked disturbed, but something felt… off.” Another noted that certain objects within the home appeared “out of place,” though no signs of forced entry or struggle were found.
+  </p>
+  <p>
+   <span class="section-title">
+    Child’s Condition Raises Questions —
+   </span>
+   Hospital staff have declined to comment in detail on the child’s condition, citing privacy concerns, but confirmed she is physically unharmed.
+  </p>
+  <p>
+   A source familiar with her intake described her as “alert, but distant,” noting an unusual lack of emotional response given the circumstances. “She doesn’t seem distressed in the way you’d expect,” the source said. “She’s very quiet.”
+  </p>
+  <p>
+   When asked whether the child had spoken since arrival, the source added: “Only briefly. It wasn’t anything we could really make sense of.”
+  </p>
+  <p>
+   <span class="section-title">
+    Investigation Ongoing —
+   </span>
+   Authorities continue to examine the home and surrounding area as part of an ongoing investigation. Officials have reiterated that there is no indication the incident extends 
+      beyond the single residence.
+  </p>
+  <p>
+   The child is currently in protective care while arrangements are made for long-term placement.
+  </p>
+  <p>
+   Anyone with information is encouraged to contact the Hawthorne Police Department at (555) 013-4421.
+  </p>
+  <p class="text-small">
+   <i>
+    © 1996 The Hawthorne Ledger. All rights reserved.
+   </i>
+  </p>
+ </div>
+</div>
+
+    </div>
+  </div>
+
+  <!-- =========================================================
+       FILE PAGE: INTAKE.txt
+       ID: intake
+       PATH: /ROOT/SUBJECTS/AURI/BACKGROUND/INTAKE.txt
+       Edit the content inside this section.
+       ========================================================= -->
+  <div id="intake" class="page hidden">
+    <button onclick="openPage('background', parentPath('background'))">Back</button>
+    <h2>INTAKE.txt</h2>
+    <div class="log">
+<div class="log">
+ ST. MARY’S GENERAL HOSPITAL
+EMERGENCY DEPARTMENT REPORT
+
+Date: 03/14/1996
+Time of Arrival: 21:42
+Attending Physician: Harold M. Kessler, MD
+Triage/Intake Nurse: L. Brennan, RN
+
+--------------------------------------------------
+
+PATIENT INFORMATION
+
+
+Patient name:
+ <span class="redacted">
+  REDACTED NAME
+ </span>
+ DOB: 09/27/1992
+Age: 4 years, 5 months
+Sex: Female
+
+Accompanied By: Neighbor ([REDACTED], information on file)
+Mode of Arrival: EMS
+
+--------------------------------------------------
+
+CHIEF COMPLAINT
+
+Nonverbal pediatric patient found at residence with deceased parents.
+Evaluation for possible trauma and altered mental status.
+
+--------------------------------------------------
+
+HISTORY OF PRESENT ILLNESS
+
+Four-year-old female brought in by EMS after being found in her home
+by a neighbor. Scene reportedly contained two deceased adults,
+presumed to be parents. No obvious signs of forced entry or struggle
+noted by first responders. Front door found partially open.
+
+Patient was discovered seated at a dining table. No attempt to flee
+or respond to neighbor. Transported without resistance. No verbal
+communication reported en route.
+
+No known past medical history available at time of intake.
+
+--------------------------------------------------
+
+INITIAL ASSESSMENT
+
+Patient awake on arrival. No acute distress noted.
+
+General Appearance: Calm, passive, cooperative with physical guidance
+Level of Consciousness: Alert
+Eye Contact: Fixed gaze, prolonged staring episodes
+Speech: Nonverbal
+Response to Stimuli: Does not respond to verbal commands;
+intermittently tracks movement without clear stimulus
+
+--------------------------------------------------
+
+VITAL SIGNS (21:45)
+
+Temperature: 98.4°F (oral)
+Heart Rate: 82 bpm
+Respiratory Rate: 16/min
+Blood Pressure: 92/58 mmHg
+O2 Saturation: 99% on room air
+
+Vitals within normal limits for age.
+
+--------------------------------------------------
+
+PHYSICAL EXAMINATION
+
+General:
+Well-nourished pediatric female. No signs of acute injury.
+Clothing clean and intact.
+
+HEENT:
+Pupils equal, round, reactive to light
+No scalp trauma or deformity
+Small amount of dried and fresh blood noted at right external
+auditory canal
+No visible laceration or external source identified
+
+Neck:
+Supple, no tenderness or rigidity
+
+Cardiovascular:
+Regular rate and rhythm. No murmurs
+
+Respiratory:
+Clear to auscultation bilaterally. No distress
+
+Abdomen:
+Soft, non-tender, non-distended
+
+Extremities:
+No deformities, bruising, or defensive wounds
+
+Neurological:
+Moves all extremities spontaneously
+Reflexes intact
+Does not follow verbal commands
+Able to comply with passive positioning
+No focal deficits identified
+
+--------------------------------------------------
+
+BEHAVIORAL OBSERVATIONS
+
+Patient remains silent throughout examination.
+
+22:03 – Patient abruptly turned head toward corner of exam room.
+No identifiable stimulus.
+
+22:07 – Brief facial expression change noted (possible recognition).
+No external trigger observed.
+
+22:10 – Responded to name by shifting gaze toward physician;
+no verbal reply.
+
+Nursing staff reports behavior consistent with patient appearing
+to “listen” despite absence of audible stimuli.
+
+--------------------------------------------------
+
+ASSESSMENT
+
+1. Altered mental status, etiology unclear
+2. Possible acute psychological trauma / stress response
+3. Right ear otorrhagia of unknown origin
+4. No evidence of external physical trauma
+
+Presentation atypical for pediatric trauma response.
+
+--------------------------------------------------
+
+PLAN
+
+Admit for observation
+Neurological evaluation, including imaging (CT head)
+ENT consultation for ear bleeding
+Psychiatric evaluation recommended
+Notify Child Protective Services
+Law enforcement notified (active investigation)
+
+--------------------------------------------------
+
+ADDITIONAL NURSING NOTES
+
+22:18 – Patient observed whispering quietly; content not understood.
+No response when prompted to repeat.
+
+22:21 – Whispering ceased; patient resumed fixed gaze.
+
+22:24 – Room checked for environmental noise; none identified.
+
+--------------------------------------------------
+
+Signature:
+Harold M. Kessler, MD
+</div>
+
+    </div>
+  </div>
+
+  <!-- =========================================================
+       FILE PAGE: PSYCH_EVAL.txt
+       ID: psych
+       PATH: /ROOT/SUBJECTS/AURI/BACKGROUND/PSYCH_EVAL.txt
+       Edit the content inside this section.
+       ========================================================= -->
+  <div id="psych" class="page hidden">
+    <button onclick="openPage('background', parentPath('background'))">Back</button>
+    <h2>PSYCH_EVAL.txt</h2>
+    <div class="log">
+<div class="log">
+ ST. MARY’S GENERAL HOSPITAL
+PSYCHIATRIC EVALUATION
+
+Date: 03/15/1996
+Time: 13:40
+
+Evaluator: Leonard H. Voss, MD
+Service: Child Psychiatry
+
+Patient:
+ <span class="redacted">
+  REDACTED NAME
+ </span>
+ DOB: 09/27/1992
+Age: 4 years, 5 months
+
+--------------------------------------------------
+
+REASON FOR REFERRAL
+
+Evaluation requested due to persistent nonverbal presentation
+following traumatic incident involving parental death.
+Staff report atypical behavioral responses and limited
+emotional reactivity.
+
+--------------------------------------------------
+
+HISTORY (LIMITED)
+
+History obtained from medical staff and EMS report.
+Patient found at residence with two deceased adults,
+presumed parents. No evidence of physical injury identified
+on initial medical evaluation.
+
+No prior psychiatric or developmental history available.
+
+--------------------------------------------------
+
+MENTAL STATUS EXAMINATION
+
+Appearance:
+Well-developed pediatric female. Clean, appropriately dressed
+in hospital attire. No signs of neglect or physical distress.
+
+Behavior:
+Calm, passive. No resistance to examiner. No agitation or
+hyperactivity observed.
+
+Level of Consciousness:
+Alert.
+
+Eye Contact:
+Intermittent. Alternates between prolonged direct gaze and
+fixed attention toward areas of the room without apparent
+stimulus.
+
+Speech:
+Absent. No spontaneous or responsive verbalization during
+majority of examination.
+
+Mood:
+Unable to assess.
+
+Affect:
+Flat. No observable variation in response to environmental
+or conversational stimuli.
+
+Thought Process:
+Unable to assess due to lack of verbal output.
+
+Thought Content:
+Unable to assess directly. Behavior suggests possible
+preoccupation with internal stimuli.
+
+Perception:
+Behavior notable for repeated attention to areas without
+identifiable external stimulus. Possible response to internal
+or non-apparent stimuli.
+
+Cognition:
+Difficult to formally assess. Patient appears awake and aware.
+Intermittent tracking of movement noted. Does not engage in
+age-appropriate interaction with objects.
+
+Insight/Judgment:
+Unable to assess.
+
+--------------------------------------------------
+
+BEHAVIORAL OBSERVATIONS
+
+Patient remained silent throughout most of evaluation.
+
+Did not engage with presented objects (toy, light stimulus).
+Observed to visually acknowledge objects but did not reach
+for or manipulate them.
+
+13:52 – Patient shifted gaze to area behind examiner and
+maintained fixed attention for approximately 15–20 seconds.
+No stimulus identified.
+
+13:57 – Patient placed hands over ears briefly. No audible
+stimulus present at that time.
+
+14:02 – Subtle lip movement observed without audible speech.
+
+--------------------------------------------------
+
+EMOTIONAL RESPONSE
+
+No observable emotional reaction when situation was described
+in simplified, age-appropriate language.
+
+No distress, crying, or fear response elicited.
+
+Presentation not consistent with typical acute pediatric
+grief reaction.
+
+--------------------------------------------------
+
+CLINICAL IMPRESSION
+
+Differential includes:
+
+- Acute stress reaction
+- Selective mutism
+- Dissociative response
+
+However, presentation is atypical in several respects:
+
+- Absence of distress or anxiety response
+- Lack of avoidance or withdrawal behaviors
+- Persistent nonverbal state without agitation
+- Repeated attention to non-apparent stimuli
+
+Current presentation does not fully conform to expected
+patterns for trauma-related conditions in this age group.
+
+--------------------------------------------------
+
+PROVISIONAL DIAGNOSIS (DSM-IV)
+
+309.81 Post-Traumatic Stress Disorder (provisional)
+313.23 Selective Mutism (provisional)
+
+--------------------------------------------------
+
+RECOMMENDATIONS
+
+- Continued inpatient observation
+- Non-forced, supportive attempts at communication
+- Repeat psychiatric evaluation
+- Consider longer-term child psychiatric follow-up
+- Coordination with Child Protective Services
+
+--------------------------------------------------
+
+ADDENDUM
+
+At approximately 14:11, while examiner was completing notes,
+patient established direct eye contact for ~10 seconds.
+
+Patient then produced brief verbalization:
+
+"They don't stop."
+
+Speech was quiet, monotone, and without apparent affect.
+
+When prompted for clarification, patient did not respond
+and resumed prior nonverbal behavior.
+
+--------------------------------------------------
+
+Signature:
+
+Leonard H. Voss, MD
+Child Psychiatry
+</div>
+
+    </div>
+  </div>
+
+  <!-- =========================================================
+       FILE PAGE: ENT.txt
+       ID: ENT
+       PATH: /ROOT/SUBJECTS/AURI/BACKGROUND/ENT.txt
+       Edit the content inside this section.
+       ========================================================= -->
+  <div id="ENT" class="page hidden">
+    <button onclick="openPage('background', parentPath('background'))">Back</button>
+    <h2>ENT.txt</h2>
+    <div class="log">
+<div class="log">
+ <h3>
+  ENT / NEUROLOGICAL REPORT
+ </h3>
+ ST. MARY’S GENERAL HOSPITAL
+SPECIALIST CONSULTATION REPORT
+
+Date: 03/15/1996
+Time: 09:10
+
+Consulting Physicians:
+Elaine R. Whitaker, MD – Otolaryngology
+Steven P. Halvorsen, MD – Neurology
+
+Patient:
+ <span class="redacted">
+  REDACTED NAME
+ </span>
+ DOB: 09/27/1992
+Age: 4 years, 5 months
+
+--------------------------------------------------
+
+REASON FOR CONSULT
+
+- Evaluation of right-sided otorrhagia of unknown origin
+- Persistent nonverbal state with limited responsiveness
+- Rule out neurological injury in absence of external trauma
+
+--------------------------------------------------
+
+ENT EXAMINATION (Whitaker, MD)
+
+External Ear:
+No evidence of laceration, contusion, or edema.
+External auditory canal patent and without obstruction.
+
+Otoscopic Examination:
+Tympanic membrane intact.
+No perforation identified.
+No evidence of middle ear effusion or infection.
+
+Bleeding:
+Small amount of dried blood previously noted in right canal.
+No active bleeding at time of examination.
+No identifiable anatomical source.
+
+Impression:
+Findings are not consistent with common etiologies of otic bleeding
+including trauma, infection, or membrane rupture.
+No structural cause identified.
+
+--------------------------------------------------
+
+NEUROLOGICAL EXAMINATION (Halvorsen, MD)
+
+Mental Status:
+Patient awake and alert.
+Remains nonverbal.
+Does not respond to direct questioning.
+Behavior suggests awareness of surroundings.
+
+Cranial Nerves:
+Grossly intact.
+No deficits appreciated.
+
+Motor:
+Normal tone and spontaneous movement.
+Able to comply with passive positioning.
+No focal weakness.
+
+Reflexes:
+Symmetric and within normal limits.
+
+--------------------------------------------------
+
+DIAGNOSTIC STUDIES
+
+CT Head (Non-contrast) – 07:52
+
+Findings:
+No evidence of intracranial hemorrhage.
+No skull fracture identified.
+No mass effect or lesion.
+
+Impression:
+Unremarkable study.
+
+EEG (Limited Study) – 08:35
+
+Findings:
+Diffuse irregular activity noted across multiple regions.
+Patterns do not correspond with normal pediatric baseline.
+Activity not consistent with seizure, sleep, or coma states.
+
+Technician Note:
+Initial concern for artifact or interference.
+Equipment checked and functioning properly.
+Repeat tracing produced similar findings.
+
+--------------------------------------------------
+
+OBSERVATIONS DURING EXAM
+
+08:12 – Patient turned head toward wall prior to monitor tone,
+which sounded approximately 2 seconds later.
+
+08:19 – Patient visually tracked movement across room despite
+obstructed line of sight.
+
+08:27 – Patient covered left ear briefly. No audible stimulus present.
+
+08:31 – During EEG lead placement, patient demonstrated
+physiological distress (tachypnea, increased muscle tension)
+without vocalization.
+
+--------------------------------------------------
+
+CLINICAL IMPRESSION
+
+ENT:
+No identifiable physiological source for reported ear bleeding.
+
+Neurology:
+No structural abnormalities identified on imaging.
+EEG findings atypical and of unclear clinical significance.
+
+Combined Assessment:
+Presentation not consistent with known neurological or
+otolaryngological pathology.
+Behavioral observations raise concern for perception of
+non-apparent stimuli.
+
+--------------------------------------------------
+
+RECOMMENDATIONS
+
+- Continuous neurological monitoring
+- Full-duration EEG study
+- Psychiatric evaluation
+- Ongoing observation with detailed documentation of behavior
+
+--------------------------------------------------
+
+ADDITIONAL NOTE (Neurology)
+
+During post-examination period, patient observed moving lips
+without audible speech.
+
+Nursing staff (Brennan, RN) reports possible phrase:
+"too loud"
+
+Patient did not repeat or respond when prompted.
+
+--------------------------------------------------
+
+Signatures:
+
+Elaine R. Whitaker, MD
+Otolaryngology
+
+Steven P. Halvorsen, MD
+Neurology
+</div>
+
+    </div>
+  </div>
+
+  <!-- =========================================================
+       FILE PAGE: EEG.txt
+       ID: EEG
+       PATH: /ROOT/SUBJECTS/AURI/BACKGROUND/EEG.txt
+       Edit the content inside this section.
+       ========================================================= -->
+  <div id="EEG" class="page hidden">
+    <button onclick="openPage('background', parentPath('background'))">Back</button>
+    <h2>EEG.txt</h2>
+    <div class="log">
+<div class="log">
+ <h3>
+  EEG REPORT
+ </h3>
+ ST. MARY’S GENERAL HOSPITAL
+NEURODIAGNOSTIC LAB REPORT
+
+DATE: March 15–16, 1996
+TEST: Extended EEG Monitoring (12-hour study)
+ATTENDING NEUROLOGIST: Dr. Steven P. Halvorsen, MD
+EEG TECHNICIAN: R. Patel
+
+Patient:
+ <span class="redacted">
+  REDACTED NAME
+ </span>
+ DOB: September 27, 1992
+AGE: 4 years, 5 months
+
+----------------------------------------
+REASON FOR STUDY
+----------------------------------------
+- Atypical preliminary EEG findings
+- Nonverbal presentation
+- Behavioral indications of response to non-observable stimuli
+
+----------------------------------------
+TEST CONDITIONS
+----------------------------------------
+- Patient placed in controlled, low-stimulation environment
+- Room maintained at minimal noise levels
+- Lighting kept consistent and soft
+- No television, music, or external auditory input present
+- Staff interaction minimized during recording period
+
+----------------------------------------
+BASELINE RECORDING (00:00–01:00)
+----------------------------------------
+Initial readings obtained during presumed resting state.
+
+Findings:
+- Elevated cortical activity across multiple regions
+- Activity levels exceed expected baseline for age and state
+- Patterns resemble active stimulus processing rather than rest
+
+Notably:
+- No corresponding external stimuli present
+
+----------------------------------------
+CONTINUOUS MONITORING OBSERVATIONS
+----------------------------------------
+
+01:12
+- Sudden spike in temporal lobe activity
+- Pattern consistent with auditory processing
+- No sound present in room
+- Patient physically still, eyes open
+
+01:47
+- Repeated bursts of activity across frontal and temporal regions
+- Pattern suggests rapid sequential stimulus recognition
+- No visual or auditory triggers identified
+
+02:03
+- Patient covers ears for approximately 6 seconds
+- Concurrent increase in amplitude across auditory processing regions
+
+02:05
+- Activity decreases slightly following physical response
+- Does not return to baseline
+
+02:42
+- Sustained high-frequency activity recorded
+- Comparable to heightened alertness or stress response
+- Patient remains motionless, no visible distress beyond fixed posture
+
+03:18
+- Irregular pattern resembling overlapping stimulus responses
+- Multiple regions activating simultaneously without identifiable sequence
+- Technician note: "No environmental cause. Equipment rechecked."
+
+----------------------------------------
+SLEEP ATTEMPT (04:10–05:00)
+----------------------------------------
+Lights dimmed to encourage rest.
+
+Findings:
+- Patient does not enter typical sleep stages
+- No progression into Stage I or II sleep observed
+- Brain activity remains elevated and reactive
+
+Notable:
+- Activity patterns continue to reflect stimulus processing despite absence of input
+- No REM cycle detected
+
+----------------------------------------
+RESPONSE PATTERN ANALYSIS
+----------------------------------------
+Throughout study, patient’s brain activity consistently demonstrates:
+
+- Continuous response patterns in auditory and associative regions
+- No identifiable external stimuli corresponding to recorded activity
+- Overlapping activation sequences inconsistent with known neurological disorders
+
+Important Distinction:
+- Activity does NOT follow predictive or anticipatory patterns
+- No evidence suggesting precognition or forward-processing capability
+
+Instead:
+- Brain appears to be responding in real-time to persistent, undefined input
+
+----------------------------------------
+TECHNICIAN NOTES
+----------------------------------------
+Multiple equipment checks performed throughout study period.
+
+- Leads verified
+- Signal interference ruled out
+- Secondary machine used for comparison at 02:55
+
+Results remained consistent across all verification attempts.
+
+Technician comment:
+"Patient’s readings behave as though exposed to continuous auditory input. No source identified."
+
+----------------------------------------
+CLINICAL IMPRESSION
+----------------------------------------
+- EEG demonstrates sustained, non-random cortical activation
+- Patterns strongly resemble ongoing sensory processing
+
+However:
+- No external stimuli present to account for activity
+- Findings do not align with seizure activity, hallucination patterns, or known pediatric conditions
+
+Interpretation:
+Patient appears neurologically engaged in continuous stimulus response without identifiable source.
+
+----------------------------------------
+ADDITIONAL OBSERVATION
+----------------------------------------
+At 03:26, attending nurse documented patient whispering:
+
+"too many"
+
+No further verbalization followed.
+
+----------------------------------------
+RECOMMENDATIONS
+----------------------------------------
+- Continued neurological monitoring
+- Further psychiatric evaluation
+- Consider transfer to specialized pediatric neurological facility
+
+----------------------------------------
+SIGNATURE:
+
+Dr. Steven P. Halvorsen, MD
+Neurology
+</div>
+
+    </div>
+  </div>
+
+  <!-- =========================================================
+       FILE PAGE: EXPERIMENT_01.txt
+       ID: exp1
+       PATH: /ROOT/SUBJECTS/AURI/EXPERIMENTS/EXPERIMENT_01.txt
+       Edit the content inside this section.
+       ========================================================= -->
+  <div id="exp1" class="page hidden">
+    <button onclick="openPage('experiments', parentPath('experiments'))">Back</button>
+    <h2>EXPERIMENT_01.txt</h2>
+    <div class="log">
+<div class="log">
+ EXPERIMENT 01  
+ARCHIVAL ENTRY
+PHYSIOLOGICAL REDUCTION STUDY
+
+Author: J. Halden
+Subject: AURI
+Date: May 4, 2005
+Subject Age: 13 years
+
+--------------------------------------------------
+
+EXPERIMENT DESIGNATION
+
+Experiment 14
+Caloric Restriction and Induced Physical Depletion
+
+--------------------------------------------------
+
+OBJECTIVE
+
+The objective of this study was to evaluate the relationship between the subject’s physiological condition and the intensity and range of reported perceptual input.
+
+--------------------------------------------------
+
+PROCEDURE
+
+Caloric intake was reduced incrementally over the course of the study period. Concurrently, physical exertion requirements were increased, and rest intervals were minimized to induce progressive systemic fatigue.
+
+Total duration of the study was 21 days.
+
+--------------------------------------------------
+
+OBSERVATIONS
+
+Over the course of the study, the subject exhibited clear signs of progressive physical decline. These included measurable weight loss, reduced muscle strength, and increased baseline fatigue. Motor activity became increasingly limited as the study progressed, with observable reductions in endurance and recovery.
+
+--------------------------------------------------
+
+PERCEPTUAL RESPONSE
+
+As physiological condition deteriorated, the subject reported a corresponding reduction in perceived environmental input.
+
+Verbal reports included the following:
+
+“It’s quieter.”
+“I can only hear the ones close.”
+
+These statements coincided with observable behavioral changes. The subject demonstrated reduced orienting responses to distant stimuli and appeared to engage only with elements in close proximity.
+
+At more advanced stages of depletion, the subject stated:
+
+“…it’s almost gone…”
+
+At this stage, perceptual range appeared significantly restricted, with inconsistent or absent responses to stimuli beyond immediate surroundings.
+
+--------------------------------------------------
+
+CRITICAL CONDITION
+
+As the subject approached a near-collapse state, perceptual input appeared to be limited almost exclusively to immediate proximity. Behavioral presentation shifted accordingly, with a marked reduction in distress responses.
+
+Notably, the subject appeared calmer during this phase, with fewer observable indicators of overload.
+
+--------------------------------------------------
+
+CONCLUSION
+
+Findings suggest a direct correlation between the subject’s physiological capacity and the range and intensity of perceptual input.
+
+Reduction in overall bodily function appears to result in a measurable decrease in perceptual load. This effect becomes most pronounced under conditions approaching systemic failure.
+
+--------------------------------------------------
+
+ADDITIONAL NOTATION
+
+The near-collapse state represents the lowest recorded level of perceptual density observed to date.
+
+This condition may approximate a functional baseline for reduced input, though it is not sustainable without significant risk to subject viability.
+
+--------------------------------------------------
+
+END ENTRY
+</div>
+
+    </div>
+  </div>
+
+  <!-- =========================================================
+       FILE PAGE: EXPERIMENT_02.txt
+       ID: exp2
+       PATH: /ROOT/SUBJECTS/AURI/EXPERIMENTS/EXPERIMENT_02.txt
+       Edit the content inside this section.
+       ========================================================= -->
+  <div id="exp2" class="page hidden">
+    <button onclick="openPage('experiments', parentPath('experiments'))">Back</button>
+    <h2>EXPERIMENT_02.txt</h2>
+    <div class="log">
+<div class="log">
+ EXPERIMENT 02 
+ARCHIVAL ENTRY
+PHYSIOLOGICAL ENHANCEMENT STUDY
+
+Author: J. Halden
+Subject: AURI
+Date: August 18, 2009
+Subject Age: 17 years
+
+--------------------------------------------------
+
+EXPERIMENT DESIGNATION
+
+Experiment 19
+Caloric Increase and Physical Optimization
+
+--------------------------------------------------
+
+OBJECTIVE
+
+The objective of this study was to evaluate the effect of improved physiological condition on the subject’s perceptual range, intensity, and tolerance.
+
+--------------------------------------------------
+
+PROCEDURE
+
+The subject was placed on an enhanced nutritional regimen, with caloric intake increased to support sustained physical development. A structured training program was implemented to improve strength and endurance, and rest cycles were monitored to maintain overall physiological stability.
+
+Total duration of the study was 60 days.
+
+--------------------------------------------------
+
+OBSERVATIONS
+
+Over the course of the study, the subject demonstrated measurable improvements in physical condition. These included increased muscle tone, improved endurance, and overall stabilization of health indicators.
+
+Motor function and recovery times improved, and the subject exhibited greater baseline physical resilience compared to prior observations.
+
+--------------------------------------------------
+
+PERCEPTUAL RESPONSE
+
+Improved physiological condition corresponded with a marked increase in both the range and intensity of perceived input.
+
+The subject reported expanded perceptual reach, stating:
+
+“…it’s farther now…”
+“…I can hear more of them…”
+
+These reports were supported by observable behavior, including increased orienting responses to distant or previously unregistered stimuli.
+
+--------------------------------------------------
+
+DISTRESS RESPONSE
+
+Despite improved physical condition, the subject exhibited increased susceptibility to overload. Escalation occurred more rapidly under high-density exposure conditions, and freeze responses were both more immediate and more severe.
+
+Recovery periods following overload were extended, with delayed return to baseline functioning.
+
+--------------------------------------------------
+
+COGNITIVE FUNCTION
+
+Between exposure periods, the subject demonstrated improved cognitive clarity. This included faster response times to prompts and increased precision in descriptive language.
+
+However, this increased clarity was accompanied by reduced tolerance for sustained input. The subject appeared more aware of perceptual detail, but less capable of sustaining exposure without escalation.
+
+--------------------------------------------------
+
+CONCLUSION
+
+Findings indicate that enhanced physiological condition increases perceptual sensitivity, resulting in expanded range and heightened intensity of input.
+
+This increased sensitivity is accompanied by reduced tolerance for sustained exposure, leading to more rapid onset of overload and extended recovery periods.
+
+--------------------------------------------------
+
+ADDITIONAL NOTATION
+
+Improvement in cognitive clarity does not correspond to improved tolerance. On the contrary, increased perceptual resolution appears to heighten vulnerability to overload.
+
+--------------------------------------------------
+
+END ENTRY
+</div>
+
+    </div>
+  </div>
+
+  <!-- =========================================================
+       FILE PAGE: EXPERIMENT_03.txt
+       ID: exp3
+       PATH: /ROOT/SUBJECTS/AURI/EXPERIMENTS/EXPERIMENT_03.txt
+       Edit the content inside this section.
+       ========================================================= -->
+  <div id="exp3" class="page hidden">
+    <button onclick="openPage('experiments', parentPath('experiments'))">Back</button>
+    <h2>EXPERIMENT_03.txt</h2>
+    <div class="log">
+<div class="log">
+ EXPERIMENT 03
+ARCHIVAL ENTRY
+HEMATOLOGICAL REDUCTION STUDY REPORT
+
+AUTHOR: J. Halden
+SUBJECT: AURI
+DATE: February 11, 2014
+SUBJECT AGE: 22 years
+
+----------------------------------------
+EXPERIMENT DESIGNATION
+----------------------------------------
+EXPERIMENT 34  
+Controlled Blood Volume Reduction
+
+----------------------------------------
+OBJECTIVE
+----------------------------------------
+The objective of this study was to assess the relationship between blood volume and the subject’s cognitive and perceptual functioning, with particular focus on whether physiological reduction would alter perceptual intensity or processing capacity.
+
+----------------------------------------
+METHODOLOGY
+----------------------------------------
+Blood volume was reduced incrementally across multiple sessions, beginning with low-volume extraction and increasing in controlled intervals. The subject’s physiological condition, perceptual response, and cognitive function were monitored continuously following each session.
+
+----------------------------------------
+INITIAL RESPONSE
+----------------------------------------
+During early sessions involving minimal blood loss, the subject exhibited expected physiological effects, including mild fatigue and reduced physical endurance. A slight decrease in reported perceptual intensity was noted, though no significant change in cognitive function was observed at this stage.
+
+----------------------------------------
+PROGRESSION
+----------------------------------------
+As extraction volume increased, a marked and unanticipated shift in cognitive function was observed.
+
+Despite continued physical weakening, the subject demonstrated improved clarity of thought. Speech became more structured and coherent, with a noticeable reduction in fragmentation. The subject was able to form complete sentences with greater consistency and maintain focus for longer durations than previously recorded under baseline conditions.
+
+----------------------------------------
+SUBJECTIVE REPORTING
+----------------------------------------
+The subject consistently described the experience as a reduction in perceptual density. She reported that environmental input became less intrusive and more manageable, allowing for improved cognitive processing.
+
+Statements indicated a subjective experience of decreased “crowding” within her perceptual field, correlating with the observed improvement in clarity.
+
+----------------------------------------
+PERCEPTUAL AND DISTRESS RESPONSE
+----------------------------------------
+In addition to improved cognitive function, the subject demonstrated a reduced immediate overload response when exposed to standard environmental conditions. While perceptual input remained present, her ability to maintain focus and engage with stimuli increased significantly.
+
+----------------------------------------
+LIMITATIONS AND REVERSIBILITY
+----------------------------------------
+The observed effects were temporary. As blood volume returned to baseline levels, perceptual intensity increased correspondingly, and cognitive impairment resumed. The subject’s speech patterns reverted to prior fragmented states, and susceptibility to overload returned.
+
+----------------------------------------
+CONCLUSION
+----------------------------------------
+Reduction in blood volume is associated with a measurable improvement in cognitive clarity and a reduction in perceived environmental density, despite concurrent physical decline.
+
+----------------------------------------
+WORKING THEORY
+----------------------------------------
+The data suggests that circulatory state influences the subject’s ability to process perceptual input rather than the input itself. Reduced blood volume appears to limit the rate or volume of input processed, allowing for temporary stabilization of cognitive function.
+
+----------------------------------------
+NOTATION
+----------------------------------------
+This outcome differs significantly from prior physiological reduction studies. Unlike caloric depletion, which reduced both perceptual range and overall function, blood volume reduction preserves cognitive clarity while diminishing perceptual interference.
+
+----------------------------------------
+END ENTRY
+</div>
+
+    </div>
+  </div>
+
+  <!-- =========================================================
+       FILE PAGE: EXPERIMENT_04.txt
+       ID: exp4
+       PATH: /ROOT/SUBJECTS/AURI/EXPERIMENTS/EXPERIMENT_04.txt
+       Edit the content inside this section.
+       ========================================================= -->
+  <div id="exp4" class="page hidden">
+    <button onclick="openPage('experiments', parentPath('experiments'))">Back</button>
+    <h2>EXPERIMENT_04.txt</h2>
+    <div class="log">
+<div class="log">
+ EXPERIMENT 04
+ARCHIVAL ENTRY
+BEHAVIORAL OBSERVATION STUDY
+
+Author: J. Halden
+Subject: AURI
+Date: [Undated]
+Subject Age: 26 years
+
+--------------------------------------------------
+
+EXPERIMENT DESIGNATION
+
+Experiment 41
+Controlled Mobility and Environmental Exposure
+
+--------------------------------------------------
+
+OBJECTIVE
+
+The objective of this study was to evaluate subject behavior when provided limited autonomous movement within a controlled environment containing multiple high-density stimulus zones.
+
+A secondary objective was to assess whether continuous exposure without direct confinement produces variation in behavioral response or cognitive engagement.
+
+--------------------------------------------------
+
+PROCEDURE
+
+The subject was granted restricted access to designated interior corridors. These pathways were selected to pass adjacent to multiple containment rooms housing previously catalogued objects of varying density and perceptual intensity.
+
+Movement was not directed or interrupted unless required for safety or observation.
+
+Subject activity was monitored remotely via fixed-position cameras. No direct interaction was initiated during observation periods.
+
+--------------------------------------------------
+
+OBSERVATIONS
+
+The subject demonstrated continuous ambulatory movement throughout the observation period. Walking pace remained steady and unvaried, with no evidence of voluntary stopping or environmental engagement.
+
+Hands exhibited persistent low-level movement, including repetitive finger contact and surface brushing behaviors consistent with previously documented minimization patterns.
+
+Eye position remained fixed in a forward orientation. No observable tracking of surrounding stimuli was noted, despite sustained proximity to high-density perceptual sources.
+
+The subject did not enter or directly approach containment rooms but passed them repeatedly within close range.
+
+--------------------------------------------------
+
+AWARENESS AND RESPONSIVENESS
+
+During periods of movement, the subject did not respond to verbal prompts delivered via remote audio. No observable acknowledgment of environmental changes or stimuli was recorded.
+
+Presentation during these intervals is consistent with previously documented dissociative or non-responsive states, with the distinction that locomotion remains intact.
+
+--------------------------------------------------
+
+INTERRUPTION RESPONSE
+
+Physical contact was required to interrupt movement.
+
+Upon contact, the subject demonstrated an immediate startle response, including rapid inhalation and full-body recoil. This was followed by observable disorientation and loss of situational awareness.
+
+The subject was unable to account for prior movement or elapsed time and did not demonstrate recall of actions performed during the ambulatory period.
+
+--------------------------------------------------
+
+MEMORY AND CONTINUITY
+
+No evidence of retained memory associated with ambulatory activity was observed. The subject consistently failed to recall events occurring during these intervals.
+
+This indicates a dissociation between motor function and conscious awareness, with locomotion occurring independently of memory encoding.
+
+--------------------------------------------------
+
+ENVIRONMENTAL EXPOSURE RESPONSE
+
+Despite sustained proximity to high-density stimulus zones, the subject did not exhibit acute escalation behaviors during movement. No ear-covering or immediate collapse responses were observed while ambulatory.
+
+This represents a deviation from prior controlled exposure conditions.
+
+One possible interpretation is that continuous movement prevents localized accumulation of perceptual input. An alternative interpretation is that the subject remains in a persistent dissociative state during movement, reducing observable behavioral response without reducing underlying perceptual load.
+
+--------------------------------------------------
+
+BEHAVIORAL PATTERN SUMMARY
+
+The subject demonstrates the ability to maintain prolonged locomotion in a non-responsive state characterized by continuous forward movement, absence of environmental engagement, persistent repetitive motor activity, lack of conscious awareness, and complete discontinuity of memory.
+
+This state appears stable and reproducible under current conditions.
+
+--------------------------------------------------
+
+WORKING ASSESSMENT
+
+The subject appears capable of entering a sustained ambulatory dissociative state under conditions of continuous environmental exposure.
+
+Motor function remains intact, while cognitive engagement is significantly reduced or absent. This state may represent an adaptive response permitting continued physical function in environments that would otherwise result in immediate overload.
+
+--------------------------------------------------
+
+ADDITIONAL NOTATION
+
+The absence of overt distress behaviors during movement should not be interpreted as a reduction in perceptual load.
+
+--------------------------------------------------
+
+PERSONAL NOTE (RESTRICTED)
+
+The subject does not voluntarily interrupt movement under these conditions. Observations suggest that cessation of movement is associated with increased cognitive engagement, which may not be sustainable in high-density environments.
+
+Continuous locomotion may therefore function as a compensatory mechanism, allowing the subject to maintain minimal functional stability while avoiding full perceptual convergence.
+
+--------------------------------------------------
+
+END ENTRY
+</div>
+
+    </div>
+  </div>
+
+  <!-- =========================================================
+       FILE PAGE: EXPERIMENT_05.txt
+       ID: exp5
+       PATH: /ROOT/SUBJECTS/AURI/EXPERIMENTS/EXPERIMENT_05.txt
+       Edit the content inside this section.
+       ========================================================= -->
+  <div id="exp5" class="page hidden">
+    <button onclick="openPage('experiments', parentPath('experiments'))">Back</button>
+    <h2>EXPERIMENT_05.txt</h2>
+    <div class="log">
+<div class="log">
+ EXPERIMENTS 05
+ARCHIVAL ENTRY
+ENVIRONMENTAL EXTREME VARIATION
+
+Author: J. Halden
+Subject: AURI
+Date: [Undated]
+Subject Age: 30 years
+
+--------------------------------------------------
+
+EXPERIMENT DESIGNATION
+
+Experiment 67
+Thermal Stress Exposure
+
+--------------------------------------------------
+
+OBJECTIVE
+
+To determine whether extreme temperature variation produces measurable deviation in perceptual processing or behavioral response.
+
+--------------------------------------------------
+
+PROCEDURE
+
+The subject was exposed to controlled high-temperature conditions followed by low-temperature conditions within the same environment.
+
+No stabilization interval was provided between exposures.
+
+--------------------------------------------------
+
+OBSERVATION
+
+During both high and low temperature phases, the subject demonstrated expected physiological stress responses.
+
+Behaviorally, the subject maintained baseline patterns, including reduced engagement, repetitive motor activity, and intermittent fixation states.
+
+No change in perceptual reporting structure was observed.
+
+No increase in adaptive behavior was recorded.
+
+--------------------------------------------------
+
+CONCLUSION
+
+Thermal stress produces physiological response without altering perceptual system behavior.
+
+--------------------------------------------------
+
+PERSONAL NOTE (RESTRICTED)
+
+The body responds. The system does not.
+
+Variation in physical condition does not translate to variation in perception.
+
+The separation is absolute.
+
+--------------------------------------------------
+
+END ENTRY
+ <div class="divider-heavy">
+ </div>
+ ARCHIVAL ENTRY
+MULTI-SENSORY INPUT SATURATION
+
+Author: J. Halden
+Subject: AURI
+Date: [Undated]
+Subject Age: 30 years
+
+--------------------------------------------------
+
+EXPERIMENT DESIGNATION
+
+Experiment 68
+Simultaneous Sensory Overload
+
+--------------------------------------------------
+
+OBJECTIVE
+
+To assess whether simultaneous introduction of competing sensory variables disrupts or reorganizes perceptual processing.
+
+--------------------------------------------------
+
+PROCEDURE
+
+The subject was placed in an environment containing continuous auditory noise (simulated rainfall), fluctuating lighting conditions, and multiple introduced olfactory stimuli.
+
+Exposure was sustained without interruption.
+
+--------------------------------------------------
+
+OBSERVATION
+
+Initial physiological stress response observed within expected time frame.
+
+Behavioral presentation stabilized into previously documented dissociative state.
+
+No observable reorganization of response pattern.
+
+Subject demonstrated no prioritization of introduced sensory variables over baseline perceptual input.
+
+--------------------------------------------------
+
+CONCLUSION
+
+Additional sensory input does not override or interfere with the subject’s primary perceptual system.
+
+--------------------------------------------------
+
+PERSONAL NOTE (RESTRICTED)
+
+External stimuli are irrelevant.
+
+They do not compete with what she perceives.
+
+They do not interrupt it.
+
+They are simply added.
+
+There is no hierarchy. Only accumulation.
+--------------------------------------------------
+
+END ENTRY
+ <div class="divider-heavy">
+ </div>
+ ARCHIVAL ENTRY
+ENVIRONMENTAL INSTABILITY TEST
+
+Author: J. Halden
+Subject: AURI
+Date: [Undated]
+Subject Age: 30 years
+
+--------------------------------------------------
+
+EXPERIMENT DESIGNATION
+
+Experiment 69
+Dynamic Surface Disruption
+
+--------------------------------------------------
+
+OBJECTIVE
+
+To determine whether continuous environmental instability alters motor or perceptual processing.
+
+--------------------------------------------------
+
+PROCEDURE
+
+The subject was placed in an enclosed space filled with small, mobile objects covering the floor surface.
+
+Movement required constant adjustment of balance and footing.
+
+--------------------------------------------------
+
+OBSERVATION
+
+The subject demonstrated initial hesitation followed by adaptation to movement conditions.
+
+Ambulation resumed in modified form but remained continuous.
+
+Motor instability did not produce increased cognitive engagement or interruption of baseline dissociative patterns.
+
+No change in perceptual response observed.
+
+--------------------------------------------------
+
+CONCLUSION
+
+Environmental instability affects motor execution but does not disrupt perceptual processing.
+
+--------------------------------------------------
+
+PERSONAL NOTE (RESTRICTED)
+
+Even instability becomes consistent.
+
+She adjusts to the movement, but not to the input.
+
+Nothing reaches it.
+--------------------------------------------------
+
+END ENTRY
+ <div class="divider-heavy">
+ </div>
+ ARCHIVAL ENTRY
+BASELINE REMOVAL PROTOCOL
+
+Author: J. Halden
+Subject: AURI
+Date: [Undated]
+Subject Age: 30 years
+
+--------------------------------------------------
+
+EXPERIMENT DESIGNATION
+
+Experiment 70
+Continuous Exposure Without Stabilization
+
+--------------------------------------------------
+
+OBJECTIVE
+
+To evaluate system response under sustained exposure conditions without access to baseline stabilization variables.
+
+--------------------------------------------------
+
+PROCEDURE
+
+All stabilization intervals were removed.
+
+Subject was cycled between exposure conditions without return to low-stimulus environment.
+
+Water source was withheld for duration of trial.
+
+--------------------------------------------------
+
+OBSERVATION
+
+The subject demonstrated persistent distress indicators without escalation beyond previously documented thresholds.
+
+Behavior stabilized into continuous dissociative presentation.
+
+No recovery phase observed.
+
+No progression beyond current baseline condition.
+
+--------------------------------------------------
+
+CONCLUSION
+
+Removal of stabilization variables prevents partial recovery but does not produce further degradation beyond current state.
+
+--------------------------------------------------
+
+PERSONAL NOTE (RESTRICTED)
+
+There is no further decline.
+
+There is no escalation.
+
+The system has reached a fixed condition.
+
+Removal of relief does not worsen it.
+
+It only removes variation.
+--------------------------------------------------
+
+END ENTRY
+ <div class="divider-heavy">
+ </div>
+ ARCHIVAL ENTRY
+LOCALIZED STRESS RESPONSE
+
+Author: J. Halden
+Subject: AURI
+Date: [Undated]
+Subject Age: 30 years
+
+--------------------------------------------------
+
+EXPERIMENT DESIGNATION
+
+Experiment 71
+Localized Physical Stimulus
+
+--------------------------------------------------
+
+OBJECTIVE
+
+To assess whether localized physical stimulus alters perceptual focus or system prioritization.
+
+--------------------------------------------------
+
+PROCEDURE
+
+A controlled, minor physical stimulus was introduced to the subject.
+
+Observation was conducted during and after stimulus application.
+
+--------------------------------------------------
+
+OBSERVATION
+
+The subject demonstrated immediate localized reaction consistent with expected physiological response.
+
+However, no sustained shift in perceptual focus was observed.
+
+Attention did not remain on the site of stimulus.
+
+Baseline perceptual engagement resumed without delay.
+
+--------------------------------------------------
+
+CONCLUSION
+
+Localized physical input does not override or reprioritize perceptual processing.
+
+--------------------------------------------------
+
+PERSONAL NOTE (RESTRICTED)
+
+The body registers it.
+
+The system does not prioritize it.
+
+Even direct stimulus fails to redirect her attention.
+
+There is nothing left to compete with the input.
+--------------------------------------------------
+
+END ENTRY
+</div>
+
+    </div>
+  </div>
+
+  <!-- =========================================================
+       FILE PAGE: S-17.txt
+       ID: s17
+       PATH: /ROOT/SUBJECTS/S-17/S-17.txt
+       Edit the content inside this section.
+       ========================================================= -->
+  <div id="s17" class="page hidden">
+    <button onclick="openPage('subjects', parentPath('subjects'))">Back</button>
+    <h2>S-17.txt</h2>
+    <div class="log">
+<div class="log">
+ Supplementary asset.
+Cross-referenced with AURI.
+Restricted interaction.
+</div>
+
+    </div>
+  </div>
+
+  <!-- =========================================================
+       FILE PAGE: 1996_HAWTHORNE.txt
+       ID: hawthorne
+       PATH: /ROOT/LOGS/1996_HAWTHORNE.txt
+       Edit the content inside this section.
+       ========================================================= -->
+  <div id="hawthorne" class="page hidden">
+    <button onclick="openPage('logs', parentPath('logs'))">Back</button>
+    <h2>1996_HAWTHORNE.txt</h2>
+    <div class="log">
+<div class="log">
+ Two adults deceased.
+Child alive.
+No cause determined.
+She did not react.
+She listened.
+</div>
+
+    </div>
+  </div>
+
+  <!-- =========================================================
+       FILE PAGE: THE_ROOM_WAS_NOT_EMPTY.txt
+       ID: deep
+       PATH: /ROOT/[REDACTED]/THE_ROOM_WAS_NOT_EMPTY.txt
+       Edit the content inside this section.
+       ========================================================= -->
+  <div id="deep" class="page hidden">
+    <button onclick="openPage('redacted', parentPath('redacted'))">Back</button>
+    <h2>THE_ROOM_WAS_NOT_EMPTY.txt</h2>
+    <div class="log">
+<div class="log red">
+ Auri was not first.
+She was first to survive.
+It remembers her.
+</div>
+
+    </div>
+  </div>
+
+
+  <!-- =========================================================
+       FILE PASSWORD SCREEN
+       All file passwords are currently AURI.
+       ========================================================= -->
+  <div id="filePasswordBox" class="page hidden">
+    <button onclick="goBackFromPasswordBox()">Back</button>
+    <h2>FILE ACCESS REQUIRED</h2>
+    <input type="password" id="filePassInput" placeholder="ENTER FILE KEY">
+    <button onclick="submitFilePassword()">Submit</button>
+    <p id="filePassMsg" class="red"></p>
+  </div>
+
+  </div>
+</div>
+
+<script>
+const ARCHIVE_PASSWORD = "AURI";
+const FILE_PASSWORD = "AURI";
+const FILE_PAGES = {
+  "current_log_file": {
+    "parent": "current_log",
+    "path": "/ROOT/SUBJECTS/AURI/CURRENT_LOG/CURRENT_LOG.txt",
+    "title": "CURRENT_LOG.txt"
+  },
+  "current_log2": {
+    "parent": "current_log",
+    "path": "/ROOT/SUBJECTS/AURI/CURRENT_LOG/PERSONAL_NOTE.txt",
+    "title": "PERSONAL_NOTE.txt"
+  },
+  "newspaper": {
+    "parent": "background",
+    "path": "/ROOT/SUBJECTS/AURI/BACKGROUND/NEWSPAPER.txt",
+    "title": "NEWSPAPER.txt"
+  },
+  "intake": {
+    "parent": "background",
+    "path": "/ROOT/SUBJECTS/AURI/BACKGROUND/INTAKE.txt",
+    "title": "INTAKE.txt"
+  },
+  "psych": {
+    "parent": "background",
+    "path": "/ROOT/SUBJECTS/AURI/BACKGROUND/PSYCH_EVAL.txt",
+    "title": "PSYCH_EVAL.txt"
+  },
+  "ENT": {
+    "parent": "background",
+    "path": "/ROOT/SUBJECTS/AURI/BACKGROUND/ENT.txt",
+    "title": "ENT.txt"
+  },
+  "EEG": {
+    "parent": "background",
+    "path": "/ROOT/SUBJECTS/AURI/BACKGROUND/EEG.txt",
+    "title": "EEG.txt"
+  },
+  "exp1": {
+    "parent": "experiments",
+    "path": "/ROOT/SUBJECTS/AURI/EXPERIMENTS/EXPERIMENT_01.txt",
+    "title": "EXPERIMENT_01.txt"
+  },
+  "exp2": {
+    "parent": "experiments",
+    "path": "/ROOT/SUBJECTS/AURI/EXPERIMENTS/EXPERIMENT_02.txt",
+    "title": "EXPERIMENT_02.txt"
+  },
+  "exp3": {
+    "parent": "experiments",
+    "path": "/ROOT/SUBJECTS/AURI/EXPERIMENTS/EXPERIMENT_03.txt",
+    "title": "EXPERIMENT_03.txt"
+  },
+  "exp4": {
+    "parent": "experiments",
+    "path": "/ROOT/SUBJECTS/AURI/EXPERIMENTS/EXPERIMENT_04.txt",
+    "title": "EXPERIMENT_04.txt"
+  },
+  "exp5": {
+    "parent": "experiments",
+    "path": "/ROOT/SUBJECTS/AURI/EXPERIMENTS/EXPERIMENT_05.txt",
+    "title": "EXPERIMENT_05.txt"
+  },
+  "s17": {
+    "parent": "subjects",
+    "path": "/ROOT/SUBJECTS/S-17/S-17.txt",
+    "title": "S-17.txt"
+  },
+  "hawthorne": {
+    "parent": "logs",
+    "path": "/ROOT/LOGS/1996_HAWTHORNE.txt",
+    "title": "1996_HAWTHORNE.txt"
+  },
+  "deep": {
+    "parent": "redacted",
+    "path": "/ROOT/[REDACTED]/THE_ROOM_WAS_NOT_EMPTY.txt",
+    "title": "THE_ROOM_WAS_NOT_EMPTY.txt"
+  }
+};
+
+let currentFile = null;
+
+function showOnly(id) {
+  document.querySelectorAll(".page").forEach(p => p.classList.add("hidden"));
+  const target = document.getElementById(id);
+  if (!target) {
+    alert("Missing page: " + id);
+    return;
+  }
+  target.classList.remove("hidden");
+}
+
+function openPage(id, path) {
+  showOnly(id);
+  document.getElementById("path").textContent = path || "/ROOT/";
+}
+
+function parentPath(parent) {
+  const paths = {
+    root: "/ROOT/",
+    subjects: "/ROOT/SUBJECTS/",
+    auri: "/ROOT/SUBJECTS/AURI/",
+    background: "/ROOT/SUBJECTS/AURI/BACKGROUND/",
+    experiments: "/ROOT/SUBJECTS/AURI/EXPERIMENTS/",
+    current_log: "/ROOT/SUBJECTS/AURI/CURRENT_LOG/",
+    logs: "/ROOT/LOGS/",
+    redacted: "/ROOT/[REDACTED]/"
+  };
+  return paths[parent] || "/ROOT/";
+}
+
+function checkPassword() {
+  const input = document.getElementById("archivePassInput").value.trim();
+  const message = document.getElementById("message");
+
+  if (input.toUpperCase() === ARCHIVE_PASSWORD.toUpperCase()) {
+    document.getElementById("login").style.display = "none";
+    document.getElementById("archive").classList.remove("hidden");
+    openPage("root", "/ROOT/");
+  } else {
+    message.textContent = "ACCESS DENIED";
+  }
+}
+
+function openPasswordBox(fileId) {
+  currentFile = fileId;
+  const page = FILE_PAGES[fileId];
+
+  if (!page) {
+    alert("Missing file page: " + fileId);
+    return;
+  }
+
+  document.getElementById("filePassInput").value = "";
+  document.getElementById("filePassMsg").textContent = "";
+  document.getElementById("path").textContent = page.path;
+  showOnly("filePasswordBox");
+  setTimeout(() => document.getElementById("filePassInput").focus(), 50);
+}
+
+function goBackFromPasswordBox() {
+  const page = FILE_PAGES[currentFile];
+  if (page && page.parent) {
+    openPage(page.parent, parentPath(page.parent));
+  } else {
+    openPage("root", "/ROOT/");
+  }
+}
+
+function submitFilePassword() {
+  if (!currentFile || !FILE_PAGES[currentFile]) {
+    document.getElementById("filePassMsg").textContent = "ACCESS ERROR";
+    return;
+  }
+
+  const input = document.getElementById("filePassInput").value.trim();
+
+  if (input.toUpperCase() === FILE_PASSWORD.toUpperCase()) {
+    openPage(currentFile, FILE_PAGES[currentFile].path);
+  } else {
+    document.getElementById("filePassMsg").textContent = "ACCESS DENIED";
+  }
+}
+
+document.getElementById("archivePassInput").addEventListener("keydown", function(event) {
+  if (event.key === "Enter") checkPassword();
+});
+
+document.getElementById("filePassInput").addEventListener("keydown", function(event) {
+  if (event.key === "Enter") submitFilePassword();
+});
+</script>
+</body>
+</html>
